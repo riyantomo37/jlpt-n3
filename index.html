@@ -1107,7 +1107,7 @@ header:has(.user-menu.open) { z-index:1000; }
         <span class="user-name" id="user-name">...</span>
         <span id="level-badge" onclick="event.stopPropagation();gotoScreen('levelreward')" title="Level & Reward" style="font-size:10px;font-weight:800;background:linear-gradient(135deg,var(--gold),#c98a1f);color:white;padding:2px 7px;border-radius:8px;cursor:pointer;letter-spacing:.3px">Lv.1</span>
         <span class="sync-badge" id="sync-badge">● sync</span>
-        <span id="build-dot" title="Indikator update: warnanya ganti tiap ada versi baru dari Claude" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#c0392b;margin-left:6px;vertical-align:middle;border:2px solid white;box-shadow:0 0 0 1px rgba(0,0,0,.15)"></span>
+        <span id="build-dot" title="Indikator update: warnanya ganti tiap ada versi baru dari Claude" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#2da050;margin-left:6px;vertical-align:middle;border:2px solid white;box-shadow:0 0 0 1px rgba(0,0,0,.15)"></span>
         <!-- 🔴🟢 CLAUDE: WAJIB toggle warna build-dot di atas SETIAP kali file ini dikirim ulang —
              merah #c0392b <-> hijau #2da050 gantian. Ini satu-satunya cara Riyan verifikasi
              upload-nya beneran ke-deploy. JANGAN LUPA, cek baris ini di awal SETIAP delivery. -->
@@ -6173,6 +6173,7 @@ async function loadFromFirestore() {
         todayCount = data.todayCount || 0;
       }
       try{ if(data.activityLog) actMergeCloud(data.activityLog); }catch(e){}
+      try{ if(data.favLabels) favLblMergeCloud(data.favLabels); }catch(e){}
       try{ if(data.favorites) favMergeCloud(data.favorites); }catch(e){}
       if (Array.isArray(data.examHistory)) {
         // Merge cloud + local, dedupe by id, keep most recent 50
@@ -6249,6 +6250,7 @@ async function saveToFirestore() {
       kalimatBuatan: (kalimatBuatan||[]).slice(-60), // cap 60 biar gak nabrak limit dokumen 1MB
       activityLog: actForCloud(),
       favorites: favForCloud(),
+      favLabels: favLblForCloud(),
       lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
     try{ localStorage.removeItem('n3_dirty'); }catch(e){}
@@ -21097,7 +21099,7 @@ function favBtn(item, style){
   if(!item) return '';
   _favReg[item.k]=item;
   var on=favHas(item.k);
-  return '<button class="fav-star'+(on?' on':'')+'" data-fk="'+favEsc(item.k)+'" title="Favorit" onclick="event.stopPropagation();favToggleKey(this.getAttribute(\'data-fk\'))"'
+  return '<button class="fav-star'+(on?' on':'')+'" data-fk="'+favEsc(item.k)+'" title="Favorit" onclick="event.stopPropagation();favStarClick(this)"'
     +' style="'+(style||'')+'">'+(on?'★':'☆')+'</button>';
 }
 function favToggleKey(k){
@@ -21141,18 +21143,31 @@ function favSyncKf(){
 // --- layar ★ Favorit ---
 var FAV_TYPE={kata:['📗','Kosakata'], bunpo:['📘','Bunpou'], prio:['⭐','Prioritas']};
 function favFilterMatch(e){
+  if(typeof _favLblFilter!=='undefined' && _favLblFilter!=='all'){
+    var lb=Array.isArray(e.lb)?e.lb.filter(function(id){ return FAV_LBL[id]&&!FAV_LBL[id].del; }):[];
+    if(_favLblFilter==='none'){ if(lb.length) return false; } else if(lb.indexOf(_favLblFilter)<0) return false;
+  }
   if(_favFilter==='all') return true;
   if(_favFilter==='kanji') return e.t!=='bunpo' && /[一-鿿々]/.test(e.jp||'');
   return e.t===_favFilter;
 }
 function renderFavorit(){
   var host=document.getElementById('fav-body'); if(!host) return;
-  var all=favList();
+  var all0=favList(), LL=favLblList();
+  var lblBar='<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;-webkit-overflow-scrolling:touch">';
+  var lblChips=[['all','📁 Semua',all0.length]].concat(LL.map(function(l){ return [l.id,'🏷 '+l.n, all0.filter(function(x){ return Array.isArray(x.lb)&&x.lb.indexOf(l.id)>=0; }).length]; }));
+  var noneCnt=all0.filter(function(x){ return !favLblOf(x.k).length; }).length;
+  if(LL.length) lblChips.push(['none','Tanpa kategori',noneCnt]);
+  if(_favLblFilter!=='all' && _favLblFilter!=='none' && !(FAV_LBL[_favLblFilter]&&!FAV_LBL[_favLblFilter].del)) _favLblFilter='all';
+  lblBar+=lblChips.map(function(c){ var a=_favLblFilter===c[0];
+    return '<button data-l="'+c[0]+'" onclick="_favLblFilter=this.dataset.l;renderFavorit()" style="flex:0 0 auto;padding:7px 12px;border-radius:10px;border:1.5px solid '+(a?'#222':'var(--border)')+';background:'+(a?'#222':'white')+';color:'+(a?'#fff':'var(--ink,#222)')+';font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">'+favEsc(c[1])+' <span style="opacity:.7">'+c[2]+'</span></button>'; }).join('')
+    +'<button onclick="favLblOpen(\'\')" style="flex:0 0 auto;padding:7px 12px;border-radius:10px;border:1.5px dashed #d39b00;background:white;color:#a87a00;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">＋ Kategori</button></div>';
+  var all=all0.filter(function(e){ var keep=_favFilter; _favFilter='all'; var r=favFilterMatch(e); _favFilter=keep; return r; });
   var qEl=document.getElementById('fav-search'); var q=(qEl?qEl.value:'').trim().toLowerCase();
   var cnt={all:all.length, kata:0, kanji:0, bunpo:0, prio:0};
   all.forEach(function(e){ cnt[e.t]=(cnt[e.t]||0)+1; if(e.t!=='bunpo' && /[一-鿿々]/.test(e.jp||'')) cnt.kanji++; });
   var tabs=[['all','Semua'],['kata','📗 Kosakata'],['kanji','🈶 Kanji'],['bunpo','📘 Bunpou'],['prio','⭐ Prioritas']];
-  var h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+tabs.map(function(t){
+  var h=lblBar+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+tabs.map(function(t){
     var a=_favFilter===t[0];
     return '<button onclick="_favFilter=\''+t[0]+'\';renderFavorit()" style="padding:7px 12px;border-radius:16px;border:1.5px solid '+(a?'#d39b00':'var(--border)')+';background:'+(a?'#d39b00':'white')
       +';color:'+(a?'#fff':'var(--ink,#222)')+';font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">'+t[1]+' <span style="opacity:.75">'+(cnt[t[0]]||0)+'</span></button>';
@@ -21173,7 +21188,7 @@ function renderFavorit(){
       +'<div style="font-size:34px">☆</div><div style="font-weight:800;color:var(--ink,#222);margin:6px 0">Belum ada favorit</div>'
       +'<div style="font-size:12.5px;line-height:1.6">Ketuk tombol ☆ di flashcard, flashcard kanji, daftar Kotoba, Bunpou, atau Kosakata Prioritas. Semua yang ditandai akan terkumpul di sini.</div></div>';
   } else if(!rows.length){
-    h+='<div style="text-align:center;padding:24px;color:var(--mist);font-size:13px">Tidak ada favorit yang cocok.</div>';
+    h+='<div style="text-align:center;padding:24px;color:var(--mist);font-size:13px">'+(_favLblFilter!=='all'?'Kategori ini masih kosong. Ketuk 🏷 di item favorit, atau tekan lama tombol ☆ di mana saja untuk memasukkan ke kategori.':'Tidak ada favorit yang cocok.')+'</div>';
   } else {
     h+=rows.map(function(e){
       _favReg[e.k]=e;
@@ -21186,8 +21201,10 @@ function renderFavorit(){
         +'<div style="font-size:13px;margin-top:2px">'+favEsc(String(e.a||'').split('\n')[0])+'</div>'
         +(e.x?'<div style="font-size:11px;color:var(--mist);margin-top:3px">'+favEsc(e.x)+'</div>':'')
         +'<div style="font-size:10px;color:var(--mist);margin-top:5px">'+ty[0]+' '+ty[1]+' · '+(e.lv==='PRIO'?'Prioritas N3':e.lv)+(e.t==='bunpo'?' · ketuk untuk belajar':'')+'</div>'
+        +(favLblOf(e.k).length?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">'+favLblOf(e.k).map(function(id){ return '<span style="font-size:10.5px;background:rgba(211,155,0,.13);color:#8a6400;border-radius:6px;padding:2px 7px;font-weight:700">🏷 '+favEsc(FAV_LBL[id].n)+'</span>'; }).join('')+'</div>':'')
         +'</div>'
-        +favBtn(e,'')
+        +'<div style="display:flex;flex-direction:column;align-items:center;gap:4px">'+favBtn(e,'')
+        +'<button data-k="'+favEsc(e.k)+'" onclick="event.stopPropagation();favLblOpen(this.dataset.k)" title="Kategori" style="border:1px solid var(--border);background:white;border-radius:8px;padding:3px 6px;font-size:13px;cursor:pointer">🏷</button></div>'
         +'</div>';
     }).join('');
   }
@@ -21209,13 +21226,128 @@ function favBunpoPattern(e){
   return null;
 }
 function favStartBunpo(onlyKey){
-  var list=favList().filter(function(e){ return e.t==='bunpo' && (!onlyKey || e.k===onlyKey); }).map(favBunpoPattern).filter(Boolean);
+  var list=favList().filter(function(e){ if(e.t!=='bunpo') return false; if(onlyKey) return e.k===onlyKey; var kf=_favFilter; _favFilter='all'; var r=favFilterMatch(e); _favFilter=kf; return r; }).map(favBunpoPattern).filter(Boolean);
   if(!list.length){ alert('Pola bunpou favorit tidak ditemukan.'); return; }
   bunpoState.single = list.length===1; bunpoState.singleId = list.length===1 ? list[0].id : null;
   bunpoState.patterns=list; bunpoState.patternIdx=0; bunpoState.quiz=[]; bunpoState.quizIdx=0; bunpoState.score=0;
   renderBunpoStudy(); gotoScreenRaw('bunpostudy');
 }
 function favOpenBunpo(k){ favStartBunpo(k); }
+
+// ===== KATEGORI / LABEL FAVORIT (mirip "Simpan ke koleksi") =====
+var FAV_LBL = (function(){ try{ return JSON.parse(localStorage.getItem('n3_favlbl')||'{}')||{}; }catch(e){ return {}; } })();
+var _favLblFilter = 'all', _favLPTimer = null, _favLPFired = false, _favToastTimer = null;
+function favLblPersist(){ try{ localStorage.setItem('n3_favlbl', JSON.stringify(FAV_LBL)); }catch(e){} }
+function favLblList(){ return Object.keys(FAV_LBL).map(function(id){ var o=FAV_LBL[id]; return o && !o.del ? {id:id, n:o.n, ts:o.ts||0, o:o.o||0} : null; }).filter(Boolean).sort(function(a,b){ return (a.o-b.o)||(a.ts-b.ts); }); }
+function favLblOf(k){ var e=FAV[k]; if(!e || e.del || !Array.isArray(e.lb)) return []; return e.lb.filter(function(id){ return FAV_LBL[id] && !FAV_LBL[id].del; }); }
+function favLblCreate(name){
+  name=String(name||'').trim().slice(0,30); if(!name) return null;
+  var ex=favLblList().filter(function(l){ return l.n.toLowerCase()===name.toLowerCase(); })[0]; if(ex) return ex.id;
+  var id='L'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36);
+  FAV_LBL[id]={n:name, ts:Date.now(), o:Date.now()}; favLblPersist(); try{ save(); }catch(e){} return id;
+}
+function favLblRename(id){
+  var o=FAV_LBL[id]; if(!o) return; var n=prompt('Ganti nama kategori:', o.n); if(n==null) return; n=String(n).trim().slice(0,30); if(!n) return;
+  o.n=n; o.ts=Date.now(); favLblPersist(); try{ save(); }catch(e){} favLblRefreshUI();
+}
+function favLblDelete(id){
+  var o=FAV_LBL[id]; if(!o) return;
+  if(!confirm('Hapus kategori "'+o.n+'"? Item favoritnya tetap ada, hanya kategorinya yang dihapus.')) return;
+  FAV_LBL[id]={n:o.n, del:1, ts:Date.now()};
+  Object.keys(FAV).forEach(function(k){ var e=FAV[k]; if(e && Array.isArray(e.lb) && e.lb.indexOf(id)>=0){ e.lb=e.lb.filter(function(x){return x!==id;}); e.ts=Date.now(); } });
+  if(_favLblFilter===id) _favLblFilter='all';
+  favPersist(); favLblPersist(); try{ save(); }catch(e){} favLblRefreshUI();
+}
+function favLblToggle(k, id){
+  if(!favHas(k)){ var it=_favReg[k]; if(!it) return; favToggleKey(k, true); }
+  var e=FAV[k]; if(!e) return; var lb=Array.isArray(e.lb)?e.lb.slice():[];
+  var i=lb.indexOf(id); if(i>=0) lb.splice(i,1); else lb.push(id);
+  e.lb=lb; e.ts=Date.now(); favPersist(); try{ save(); }catch(ex){}
+  favLblRefreshUI(k);
+}
+function favLblRefreshUI(k){
+  var sh=document.getElementById('fav-lbl-sheet'); if(sh && sh.style.display!=='none') favLblRenderSheet(sh.getAttribute('data-k'));
+  var sc=document.querySelector('.screen.active'); if(sc && sc.id==='screen-favorit') renderFavorit();
+}
+// --- bottom sheet pilih kategori ---
+function favLblOpen(k){
+  favToastHide();
+  var sh=document.getElementById('fav-lbl-sheet');
+  if(!sh){
+    sh=document.createElement('div'); sh.id='fav-lbl-sheet';
+    sh.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center';
+    sh.addEventListener('click',function(ev){ if(ev.target===sh) favLblClose(); });
+    document.body.appendChild(sh);
+  }
+  sh.setAttribute('data-k', k||''); sh.style.display='flex'; favLblRenderSheet(k||'');
+}
+function favLblClose(){ var sh=document.getElementById('fav-lbl-sheet'); if(sh) sh.style.display='none'; }
+function favLblRenderSheet(k){
+  var sh=document.getElementById('fav-lbl-sheet'); if(!sh) return;
+  var e=k?(FAV[k]&&!FAV[k].del?FAV[k]:_favReg[k]):null, mine=k?favLblOf(k):[], L=favLblList();
+  var h='<div style="background:var(--paper,#fff);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto;box-shadow:0 -6px 24px rgba(0,0,0,.15)">'
+    +'<div style="width:40px;height:4px;border-radius:2px;background:#ddd;margin:0 auto 10px"></div>'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><div style="font-size:16px;font-weight:800">'+(k?'🏷 Simpan ke kategori':'🏷 Kelola kategori')+'</div>'
+    +'<button onclick="favLblClose()" style="border:none;background:#d39b00;color:#fff;border-radius:10px;padding:7px 14px;font-weight:800;font-family:inherit;cursor:pointer">Selesai</button></div>';
+  if(e) h+='<div style="font-size:13px;color:var(--mist);margin-bottom:10px">'+(favHas(k)?'★ ':'☆ ')+'<b style="color:var(--ink,#222)">'+favEsc(e.jp)+'</b> '+favEsc(String(e.a||'').split('\n')[0]).slice(0,60)+'</div>';
+  if(!L.length) h+='<div style="font-size:12.5px;color:var(--mist);padding:8px 0">Belum ada kategori. Buat dulu di bawah, misalnya "Susah diingat", "Kerja", "Ujian Des".</div>';
+  h+=L.map(function(l){
+    var cnt=favList().filter(function(x){ return Array.isArray(x.lb)&&x.lb.indexOf(l.id)>=0; }).length;
+    var on=mine.indexOf(l.id)>=0;
+    return '<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)">'
+      +(k?'<button data-k="'+favEsc(k)+'" data-l="'+l.id+'" onclick="favLblToggle(this.dataset.k,this.dataset.l)" style="flex:1;display:flex;align-items:center;gap:10px;border:none;background:none;text-align:left;font-family:inherit;font-size:14.5px;cursor:pointer;padding:0">'
+          +'<span style="width:22px;height:22px;border-radius:6px;border:2px solid '+(on?'#d39b00':'#bbb')+';background:'+(on?'#d39b00':'transparent')+';color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:900">'+(on?'✓':'')+'</span>'
+          +'<span style="font-weight:700">'+favEsc(l.n)+'</span><span style="color:var(--mist);font-size:12px">'+cnt+'</span></button>'
+        :'<div style="flex:1;font-size:14.5px;font-weight:700">📁 '+favEsc(l.n)+' <span style="color:var(--mist);font-size:12px;font-weight:400">'+cnt+' item</span></div>')
+      +'<button data-l="'+l.id+'" onclick="favLblRename(this.dataset.l)" title="Ganti nama" style="border:1px solid var(--border);background:white;border-radius:8px;padding:5px 8px;cursor:pointer">✏️</button>'
+      +'<button data-l="'+l.id+'" onclick="favLblDelete(this.dataset.l)" title="Hapus" style="border:1px solid var(--border);background:white;border-radius:8px;padding:5px 8px;cursor:pointer">🗑</button>'
+      +'</div>';
+  }).join('');
+  h+='<div style="display:flex;gap:6px;margin-top:12px"><input id="fav-lbl-new" maxlength="30" placeholder="Nama kategori baru…" onkeydown="if(event.key===\'Enter\')favLblAddFromInput()" style="flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:14px">'
+    +'<button onclick="favLblAddFromInput()" style="border:none;background:var(--ink,#222);color:#fff;border-radius:10px;padding:0 14px;font-weight:800;font-family:inherit;cursor:pointer">+ Buat</button></div>';
+  if(k && favHas(k)) h+='<button data-k="'+favEsc(k)+'" onclick="favToggleKey(this.dataset.k);favLblClose()" style="margin-top:12px;width:100%;padding:10px;border:1.5px solid #c0392b;color:#c0392b;background:white;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer">Hapus dari Favorit</button>';
+  h+='</div>';
+  sh.innerHTML=h;
+}
+function favLblAddFromInput(){
+  var sh=document.getElementById('fav-lbl-sheet'); var inp=document.getElementById('fav-lbl-new'); if(!inp) return;
+  var id=favLblCreate(inp.value); if(!id) return;
+  var k=sh?sh.getAttribute('data-k'):''; if(k && favLblOf(k).indexOf(id)<0) favLblToggle(k,id); else favLblRefreshUI();
+}
+// --- toast setelah menandai (tap "Pilih kategori") ---
+function favToastShow(k){
+  var t=document.getElementById('fav-toast');
+  if(!t){ t=document.createElement('div'); t.id='fav-toast';
+    t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:10040;background:#222;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw';
+    document.body.appendChild(t); }
+  var n=favLblOf(k).length;
+  t.innerHTML='<span>★ Disimpan ke Favorit</span><button data-k="'+favEsc(k)+'" onclick="favLblOpen(this.dataset.k)" style="border:none;background:#d39b00;color:#fff;border-radius:10px;padding:6px 10px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">🏷 '+(n?'Kategori ('+n+')':'Pilih kategori')+'</button>';
+  t.style.display='flex';
+  clearTimeout(_favToastTimer); _favToastTimer=setTimeout(favToastHide, 4000);
+}
+function favToastHide(){ var t=document.getElementById('fav-toast'); if(t) t.style.display='none'; clearTimeout(_favToastTimer); }
+// --- tekan lama ☆ = langsung pilih kategori ---
+function favStarClick(btn){
+  if(_favLPFired){ _favLPFired=false; return; }
+  var k=btn.getAttribute('data-fk'); var wasOn=favHas(k);
+  favToggleKey(k);
+  if(!wasOn && favHas(k)) favToastShow(k); else favToastHide();
+}
+(function(){
+  function start(ev){ var b=ev.target.closest && ev.target.closest('.fav-star[data-fk]'); if(!b) return;
+    _favLPFired=false; clearTimeout(_favLPTimer);
+    _favLPTimer=setTimeout(function(){ _favLPFired=true; try{ navigator.vibrate&&navigator.vibrate(15); }catch(e){} favLblOpen(b.getAttribute('data-fk')); }, 500); }
+  function stop(){ clearTimeout(_favLPTimer); }
+  document.addEventListener('touchstart', start, {passive:true}); document.addEventListener('mousedown', start);
+  ['touchend','touchmove','touchcancel','mouseup','mouseleave'].forEach(function(n){ document.addEventListener(n, stop, {passive:true}); });
+  document.addEventListener('contextmenu', function(ev){ if(ev.target.closest && ev.target.closest('.fav-star[data-fk]')) ev.preventDefault(); });
+})();
+function favLblForCloud(){ var out={}, cut=Date.now()-60*86400000; Object.keys(FAV_LBL).forEach(function(id){ var o=FAV_LBL[id]; if(o && (!o.del || (o.ts||0)>cut)) out[id]=o; }); return out; }
+function favLblMergeCloud(remote){
+  if(!remote || typeof remote!=='object') return;
+  Object.keys(remote).forEach(function(id){ var r=remote[id], l=FAV_LBL[id]; if(r && (!l || (r.ts||0)>(l.ts||0))) FAV_LBL[id]=r; });
+  favLblPersist();
+}
 
 
 // ===== FILTER ★ FAVORIT di flashcard / prioritas / custom / kuis bareng =====
