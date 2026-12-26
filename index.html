@@ -2010,13 +2010,29 @@ header:has(.user-menu.open) { z-index:1000; }
 </div>
 
 <div id="screen-studyjournal" class="screen">
-  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px">
-    <div><div class="section-title" style="margin:0 0 4px">📔 Jurnal Kosakata</div><div style="font-size:12px;color:var(--mist)">Catat kata yang kamu pelajari setiap hari, atur dalam folder, lalu latihan dengan kartu.</div></div>
-    <button onclick="sjNewEntry()" style="flex-shrink:0;padding:9px 12px;border:0;border-radius:10px;background:var(--jade);color:#fff;font-family:inherit;font-weight:800;cursor:pointer">＋ Catatan</button>
-  </div>
-  <div id="sj-entry-list" style="display:flex;gap:7px;overflow-x:auto;padding:8px 0 12px"></div>
-  <div id="sj-editor"></div>
-  <div id="sj-flashcard" style="display:none"></div>
+<style>
+#sjx{border:1px solid var(--border);border-radius:8px;background:#fff;color:#1f1f1f;overflow:hidden;font:13px "Segoe UI",system-ui,sans-serif;margin-bottom:10px}
+#sjx button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:4px;padding:6px 8px}
+#sjx button:hover{background:#e5f3ff}#sjx button:disabled{opacity:.35}
+.sjx-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;background:#f3f3f3;border-bottom:1px solid #ddd}
+.sjx-addr{flex:1;min-width:150px;background:#fff;border:1px solid #ddd;border-radius:4px;overflow-x:auto;white-space:nowrap}
+#sjx input{font:inherit;padding:6px 8px;border:1px solid #ddd;border-radius:4px;width:120px}
+.sjx-main{display:flex;min-height:300px}
+.sjx-tree{width:180px;border-right:1px solid #eee;padding:6px;overflow:auto}
+#sjx .sjx-tree button{display:block;width:100%;text-align:left;white-space:nowrap}
+.sjx-list{flex:1;min-width:0}
+.sjx-row{display:grid;grid-template-columns:1fr 88px 56px;border:1px solid transparent}
+#sjx .sjx-row button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sjx-row span{padding:6px 4px;color:#666}
+.sjx-row:hover{background:#e5f3ff;border-color:#cce8ff}
+.sjx-status{padding:4px 10px;border-top:1px solid #eee;color:#666;font-size:12px}
+@media(max-width:600px){.sjx-tree{display:none}}
+</style>
+<div class="section-title" style="margin:0 0 8px">📔 Jurnal Kosakata</div>
+<div id="sjx"></div>
+<div id="sj-entry-list" hidden></div>
+<div id="sj-editor"></div>
+<div id="sj-flashcard" style="display:none"></div>
 </div>
 
 <div id="screen-jalur" class="screen">
@@ -21601,14 +21617,6 @@ function _saveStudyJournal(){
 }
 function sjEsc(v){ return typeof mpEsc==='function'?mpEsc(String(v==null?'':v)):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function sjActive(){ return studyJournal.find(function(x){return x.id===sjActiveId;})||null; }
-function sjNewEntry(){
-  var title=prompt('Judul catatan (contoh: Kata yang kupelajari hari ini):','Belajar '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long'}));
-  if(!title||!title.trim()) return;
-  var folder=prompt('Nama folder/kumpulan (contoh: Minggu 1 atau Kata sulit):','Harian');
-  var now=new Date(); var id='sj_'+now.getTime().toString(36)+'_'+Math.random().toString(36).slice(2,7);
-  var entry={id:id,date:now.toISOString().slice(0,10),title:title.trim(),folder:(folder||'Umum').trim()||'Umum',note:'',words:[]};
-  studyJournal.unshift(entry); sjActiveId=id; sjFolderFilter=''; _saveStudyJournal(); renderStudyJournal();
-}
 function sjUpdateField(key,value){ var e=sjActive(); if(!e)return; e[key]=value; _saveStudyJournal(); renderStudyJournal(); }
 function sjDeleteEntry(id){ if(!confirm('Hapus catatan ini beserta kata-katanya?'))return; studyJournal=studyJournal.filter(function(x){return x.id!==id;}); if(sjActiveId===id)sjActiveId=studyJournal[0]?studyJournal[0].id:''; _saveStudyJournal(); renderStudyJournal(); }
 function sjAddManual(){
@@ -21628,7 +21636,7 @@ function sjAddSetWords(setName){
 function sjRemoveWord(i){var e=sjActive();if(!e)return;e.words.splice(i,1);_saveStudyJournal();renderStudyJournal();}
 function sjSetActive(id){sjActiveId=id;renderStudyJournal();}
 function sjSetFolderFilter(folder){sjFolderFilter=folder;renderStudyJournal();}
-function renderStudyJournal(){
+function sjRenderEditor(){
   var list=document.getElementById('sj-entry-list'), editor=document.getElementById('sj-editor'); if(!list||!editor)return;
   var folders=[];studyJournal.forEach(function(e){if(e.folder&&folders.indexOf(e.folder)<0)folders.push(e.folder);});
   var visible=studyJournal.filter(function(e){return !sjFolderFilter||e.folder===sjFolderFilter;});
@@ -21649,6 +21657,53 @@ function renderStudyJournal(){
   html+='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px"><b style="font-size:12px">＋ Tambah kata sendiri</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0"><input id="sj-jp" placeholder="日本語 / kata" style="min-width:0;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit"><input id="sj-reading" placeholder="Bacaan (opsional)" style="min-width:0;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit"><input id="sj-meaning" placeholder="Arti bahasa Indonesia" style="grid-column:1/-1;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit"></div><button onclick="sjAddManual()" style="padding:8px 12px;border:0;border-radius:8px;background:var(--ink);color:white;font-family:inherit;font-weight:700;cursor:pointer">Tambah kata</button></div>';
   if(setNames.length) html+='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:12px"><b style="font-size:12px">📚 Tambah dari Set Custom</b><div style="display:flex;gap:7px;margin-top:8px"><select id="sj-set" style="flex:1;min-width:0;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit">'+setNames.map(function(n){return '<option value="'+sjEsc(n)+'">'+sjEsc(n)+' ('+(customStudySets[n]||[]).length+')</option>';}).join('')+'</select><button onclick="sjAddSetWords(document.getElementById(\'sj-set\').value)" style="padding:8px 10px;border:0;border-radius:8px;background:var(--jade);color:white;font-family:inherit;font-weight:700;cursor:pointer">Tambah set</button></div><div style="font-size:10px;color:var(--mist);margin-top:6px">Pilih kata dari Set Custom yang sudah kamu susun di menu Belajar.</div></div>';
   editor.innerHTML=html;
+}
+var sjPath='', sjOpen=null, sjQuery='', sjSort='name';
+function sjFolderOf(e){return e.folder||'Umum';}
+function sjAllFolders(){
+  var x=[]; try{x=JSON.parse(localStorage.getItem('n3_sjFolders')||'[]');}catch(err){}
+  var out={}; x.concat(studyJournal.map(sjFolderOf)).forEach(function(f){var p='';f.split('/').forEach(function(n){p=p?p+'/'+n:n;out[p]=1;});});
+  return Object.keys(out).sort();
+}
+function sjNewFolder(){
+  var n=(prompt('Nama folder baru:','Folder baru')||'').replace(/\//g,'-').trim(); if(!n)return;
+  try{var x=JSON.parse(localStorage.getItem('n3_sjFolders')||'[]'); x.push(sjPath?sjPath+'/'+n:n); localStorage.setItem('n3_sjFolders',JSON.stringify(x));}catch(err){}
+  renderStudyJournal();
+}
+function sjNewEntry(){
+  var today=new Date().toLocaleDateString('sv-SE');
+  var title=(prompt('Nama catatan:',today)||'').trim(); if(!title)return;
+  var e={id:'sj_'+Date.now(),date:today,title:title,folder:sjPath||'Umum',note:'',words:[]};
+  studyJournal.unshift(e); sjPath=e.folder; sjOpen=sjActiveId=e.id; _saveStudyJournal(); renderStudyJournal();
+}
+function sjGo(p){sjPath=p;sjOpen=null;sjQuery='';if(document.getElementById('sj-flashcard'))sjExitFlash();renderStudyJournal();}
+function renderStudyJournal(){
+  var box=document.getElementById('sjx'), ed=document.getElementById('sj-editor'); if(!box||!ed)return;
+  var open=studyJournal.find(function(e){return e.id===sjOpen;});
+  if(open){sjPath=sjFolderOf(open);sjActiveId=open.id;}else sjOpen=null;
+  var folders=sjAllFolders(), q=sjQuery.toLowerCase();
+  function btn(act,val,label,extra){return '<button data-act="'+act+'" data-val="'+sjEsc(val)+'" '+(extra||'')+'>'+label+'</button>';}
+  var parts=sjPath?sjPath.split('/'):[];
+  var crumbs=btn('go','','💻 Jurnal')+parts.map(function(n,i){return '› '+btn('go',parts.slice(0,i+1).join('/'),sjEsc(n));}).join('')+(open?' › '+sjEsc(open.title):'');
+  var up=open?sjPath:parts.slice(0,-1).join('/');
+  var h='<div class="sjx-bar">'+btn('go',up,'↑',(sjPath||open)?'aria-label="Naik"':'disabled')+'<div class="sjx-addr">'+crumbs+'</div><input id="sjx-q" placeholder="Cari" value="'+sjEsc(sjQuery)+'"></div>'
+    +'<div class="sjx-bar">'+btn('folder','','📁 Folder baru')+btn('file','','📄 Catatan baru')+btn('sort','',sjSort==='name'?'↕ Nama':'↕ Tanggal')+'</div>';
+  if(!open){
+    var tree=folders.map(function(f){var d=f.split('/');return btn('go',f,(f===sjPath?'📂 ':'📁 ')+sjEsc(d[d.length-1]),'style="padding-left:'+(8+(d.length-1)*14)+'px'+(f===sjPath?';background:#cce8ff':'')+'"');}).join('');
+    var subs=folders.filter(function(f){var i=f.lastIndexOf('/');return q?f.slice(i+1).toLowerCase().indexOf(q)>=0:f.slice(0,i<0?0:i)===sjPath;});
+    var files=studyJournal.filter(function(e){return q?(e.title+' '+e.note+' '+(e.words||[]).map(function(w){return w.jp+' '+w.k+' '+w.a;}).join(' ')).toLowerCase().indexOf(q)>=0:sjFolderOf(e)===sjPath;});
+    files.sort(function(a,b){return sjSort==='name'?a.title.localeCompare(b.title,'id',{numeric:true}):String(b.date).localeCompare(String(a.date));});
+    var rows=subs.map(function(f){return '<div class="sjx-row">'+btn('go',f,'📁 '+sjEsc(f.split('/').pop()))+'<span></span><span>Folder</span></div>';}).join('')
+      +files.map(function(e){return '<div class="sjx-row">'+btn('open',e.id,'📄 '+sjEsc(e.title))+'<span>'+sjEsc(e.date)+'</span><span>'+(e.words||[]).length+' kata</span></div>';}).join('');
+    h+='<div class="sjx-main"><div class="sjx-tree">'+tree+'</div><div class="sjx-list"><div class="sjx-row"><span>Nama</span><span>Tanggal</span><span>Isi</span></div>'+(rows||'<div style="padding:30px;text-align:center;color:#777">Folder ini kosong.</div>')+'</div></div><div class="sjx-status">'+(subs.length+files.length)+' item</div>';
+  }
+  box.innerHTML=h;
+  box.onclick=function(ev){var b=ev.target.closest('button[data-act]');if(!b)return;var a=b.dataset.act,v=b.dataset.val;
+    if(a==='go')sjGo(v);else if(a==='open'){sjOpen=v;sjQuery='';renderStudyJournal();}
+    else if(a==='folder')sjNewFolder();else if(a==='file')sjNewEntry();
+    else{sjSort=sjSort==='name'?'date':'name';renderStudyJournal();}};
+  document.getElementById('sjx-q').onchange=function(){sjQuery=this.value.trim();sjOpen=null;renderStudyJournal();};
+  if(sjOpen){sjRenderEditor();}else{ed.innerHTML='';ed.style.display='block';document.getElementById('sj-flashcard').style.display='none';}
 }
 function sjStartFlash(){var e=sjActive();if(!e||!e.words||!e.words.length)return;sjFlash={words:e.words.slice(),index:0,revealed:false};renderSjFlash();}
 function sjReveal(){sjFlash.revealed=true;renderSjFlash();}
