@@ -1171,6 +1171,7 @@ header:has(.user-menu.open) { z-index:1000; }
   <button onclick="closeNavLearn();gotoScreen('prio')" style="font-weight:800;color:#c0392b">⭐ Kosakata Prioritas N3 <span style="font-size:9px;background:#c0392b;color:#fff;padding:1px 6px;border-radius:6px;margin-left:4px;font-weight:800">BARU</span></button>
   <button onclick="closeNavLearn();gotoScreen('katema')" style="font-weight:800;color:#2c7ac8">📖 Kalimat per Tema <span style="font-size:9px;background:#2c7ac8;color:#fff;padding:1px 6px;border-radius:6px;margin-left:4px;font-weight:800">BARU</span></button>
   <button onclick="closeNavLearn();gotoScreen('custom')" style="font-weight:800;color:#8b5a2b">⚙️ Custom Belajar <span style="font-size:9px;background:#8b5a2b;color:#fff;padding:1px 6px;border-radius:6px;margin-left:4px;font-weight:800">BARU</span></button>
+  <button onclick="closeNavLearn();gotoScreen('kotowaza')" style="font-weight:800">🦊 ことわざ</button>
   <button onclick="closeNavLearn();gotoScreen('studyjournal')" style="font-weight:800;color:#2f7b68">📔 Jurnal Kosakata</button>
   <div style="border-top:1px solid var(--border);margin:4px 0"></div>
   <div style="font-size:10px;font-weight:800;color:var(--mist);letter-spacing:.5px;padding:6px 10px 2px">📚 KOSAKATA &amp; KANJI</div>
@@ -2011,28 +2012,31 @@ header:has(.user-menu.open) { z-index:1000; }
 
 <div id="screen-studyjournal" class="screen">
 <style>
-#sjx{border:1px solid var(--border);border-radius:8px;background:#fff;color:#1f1f1f;overflow:hidden;font:13px "Segoe UI",system-ui,sans-serif;margin-bottom:10px}
-#sjx button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:4px;padding:6px 8px}
-#sjx button:hover{background:#e5f3ff}#sjx button:disabled{opacity:.35}
+#sjx{border:1px solid var(--border);border-radius:8px;background:#fff;color:#1f1f1f;overflow:hidden;font:13px "Segoe UI",system-ui,sans-serif}
+#sjx button,#sjx input,#sjx select{font:inherit;color:inherit;padding:6px 8px;border-radius:4px;background:#fff;border:1px solid transparent}
+#sjx input,#sjx select{border-color:#ddd}#sjx button{cursor:pointer;background:none}#sjx button:hover{background:#e5f3ff}
 .sjx-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;background:#f3f3f3;border-bottom:1px solid #ddd}
-.sjx-addr{flex:1;min-width:150px;background:#fff;border:1px solid #ddd;border-radius:4px;overflow-x:auto;white-space:nowrap}
-#sjx input{font:inherit;padding:6px 8px;border:1px solid #ddd;border-radius:4px;width:120px}
-.sjx-main{display:flex;min-height:300px}
-.sjx-tree{width:180px;border-right:1px solid #eee;padding:6px;overflow:auto}
-#sjx .sjx-tree button{display:block;width:100%;text-align:left;white-space:nowrap}
-.sjx-list{flex:1;min-width:0}
-.sjx-row{display:grid;grid-template-columns:1fr 88px 56px;border:1px solid transparent}
-#sjx .sjx-row button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sjx-row span{padding:6px 4px;color:#666}
-.sjx-row:hover{background:#e5f3ff;border-color:#cce8ff}
-.sjx-status{padding:4px 10px;border-top:1px solid #eee;color:#666;font-size:12px}
-@media(max-width:600px){.sjx-tree{display:none}}
+.sjx-addr{flex:1;background:#fff;border:1px solid #ddd;border-radius:4px;white-space:nowrap;overflow:auto}
+.sjx-list,.sjx-grid{min-height:260px;padding:4px}
+.sjx-item{display:flex;align-items:center;gap:4px;border-radius:4px}.sjx-item.on,.sjx-item:hover{background:#cce8ff}
+#sjx .nm{flex:1;min-width:0;display:flex;gap:8px;text-align:left}.nm i,.nm em{font-style:normal}.nm em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sjx-item small{color:#666;padding-right:6px}
+.sjx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;align-content:start}
+.sjx-grid .sjx-item{flex-direction:column;padding:6px}#sjx .sjx-grid .nm{flex-direction:column;align-items:center;width:100%}.sjx-grid i{font-size:42px}.sjx-grid em{max-width:90px}
+.sjx-word{display:flex;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid #eee}.sjx-word b{min-width:70px}.sjx-word span:last-of-type{flex:1;color:#555}
+#sj-note{width:100%;box-sizing:border-box;min-height:55vh;border:0;padding:12px;font:15px/1.6 Consolas,monospace;resize:vertical;background:#fff;color:#1f1f1f}
+#sj-res{max-height:55vh;overflow:auto}
+.sjx-status{padding:4px 10px;border-top:1px solid #eee;color:#666}
 </style>
 <div class="section-title" style="margin:0 0 8px">📔 Jurnal Kosakata</div>
 <div id="sjx"></div>
-<div id="sj-entry-list" hidden></div>
-<div id="sj-editor"></div>
-<div id="sj-flashcard" style="display:none"></div>
+</div>
+
+<div id="screen-kotowaza" class="screen">
+<div class="section-title" style="margin-bottom:8px">🦊 ことわざ Peribahasa</div>
+<input id="kw-q" placeholder="Cari Jepang, kana, atau Indonesia" oninput="kwRender()" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;font:inherit;margin-bottom:8px">
+<div style="display:flex;gap:8px;margin-bottom:10px"><button onclick="kwStart()">🃏 Flashcard yang belum hafal</button><span id="kw-n" style="font-size:12px"></span></div>
+<div id="kw-card"></div><div id="kw-list"></div>
 </div>
 
 <div id="screen-jalur" class="screen">
@@ -7112,12 +7116,13 @@ function gotoScreen(name) {
   });
   var _lm=document.getElementById('nav-learn-menu');
   if(_lm) _lm.classList.remove('open');
-  var _learnScreens=['custom','studyjournal','jalur','flashmenu','kotoba','kanjimenu','bunpomenu','katsuyomenu','dialectmenu','kazumenu','onomenu','onyomenu','wordtree','keiseimenu','katema','prio'];
+  var _learnScreens=['kotowaza','custom','studyjournal','jalur','flashmenu','kotoba','kanjimenu','bunpomenu','katsuyomenu','dialectmenu','kazumenu','onomenu','onyomenu','wordtree','keiseimenu','katema','prio'];
   var _lb=document.getElementById('nav-learn-btn');
   if(_lb) _lb.classList.toggle('active', _learnScreens.indexOf(name)>=0);
   if (name === 'overview') { updateOverview(); try{ maybeShowDailyChecklistModal(); }catch(e){} }
   if (name === 'custom') renderCustomMenu();
   if (name === 'studyjournal') renderStudyJournal();
+  if (name === 'kotowaza') kwRender();
   if (name === 'jalur') renderJalurBelajar();
   if (name === 'katema') updateKatema();
   if (name === 'prio') updatePrio();
@@ -21615,101 +21620,156 @@ function _saveStudyJournal(){
   try{ localStorage.setItem('n3_dirty','1'); }catch(e){}
   if(typeof syncTimeout!=='undefined'){ if(syncTimeout) clearTimeout(syncTimeout); syncTimeout=setTimeout(function(){ if(typeof saveToFirestore==='function') saveToFirestore(); },1500); }
 }
-function sjEsc(v){ return typeof mpEsc==='function'?mpEsc(String(v==null?'':v)):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-function sjActive(){ return studyJournal.find(function(x){return x.id===sjActiveId;})||null; }
-function sjUpdateField(key,value){ var e=sjActive(); if(!e)return; e[key]=value; _saveStudyJournal(); renderStudyJournal(); }
-function sjDeleteEntry(id){ if(!confirm('Hapus catatan ini beserta kata-katanya?'))return; studyJournal=studyJournal.filter(function(x){return x.id!==id;}); if(sjActiveId===id)sjActiveId=studyJournal[0]?studyJournal[0].id:''; _saveStudyJournal(); renderStudyJournal(); }
-function sjAddManual(){
-  var e=sjActive(); if(!e)return;
-  var jp=(document.getElementById('sj-jp').value||'').trim(), read=(document.getElementById('sj-reading').value||'').trim(), meaning=(document.getElementById('sj-meaning').value||'').trim();
-  if(!jp||!meaning){alert('Isi kata Jepang dan artinya dulu ya.');return;}
-  if(!Array.isArray(e.words))e.words=[];
-  e.words.push({id:'manual_'+Date.now(),jp:jp,k:read,a:meaning,_manual:true}); _saveStudyJournal(); renderStudyJournal();
+function sjEsc(v){return mpEsc(v);}
+var sjPath='',sjOpen=null,sjSel={},sjView='list',sjPool=null,sjPick=null,sjF={},sjPlay=null;
+var SJ_ICON={folder:'📁',note:'📝',deck:'🗂️'};
+function sjType(e){return e.type||((e.words||[]).length?'deck':'note');}
+function sjDir(e){return e.type==='folder'?(e.folder||''):(e.folder||'Umum');}
+function sjFull(e){return (e.folder?e.folder+'/':'')+e.title;}
+function sjFind(id){return studyJournal.find(function(e){return e.id===id;});}
+function sjFolders(){var o={};studyJournal.forEach(function(e){var p='';(e.type==='folder'?sjFull(e):sjDir(e)).split('/').forEach(function(n){if(!n)return;p=p?p+'/'+n:n;o[p]=1;});});return Object.keys(o).sort();}
+function sjAdd(type,title,extra){var e=Object.assign({id:'sj_'+Date.now()+Math.random().toString(36).slice(2,5),type:type,title:title,folder:sjPath,date:new Date().toLocaleDateString('sv-SE'),note:'',words:[]},extra);studyJournal.unshift(e);_saveStudyJournal();return e;}
+function sjAsk(label,def){return (prompt(label,def)||'').replace(/\//g,'-').trim();}
+function sjB(a,v,label,cls){return '<button data-a="'+a+'" data-v="'+sjEsc(v)+'" class="'+(cls||'')+'">'+label+'</button>';}
+function sjWordsIn(path,ids){var out=[],seen={};studyJournal.forEach(function(e){var d=sjDir(e);if(ids?!(ids[e.id]||Object.keys(ids).some(function(k){return k.indexOf('d:')===0&&(d===k.slice(2)||d.indexOf(k.slice(2)+'/')===0);})):!(!path||d===path||d.indexOf(path+'/')===0))return;(e.words||[]).forEach(function(w){var k=w.jp+'|'+w.k;if(!seen[k]){seen[k]=1;out.push(w);}});});return out;}
+function sjRename(id){
+  var folder=id.indexOf('d:')===0,old=folder?id.slice(2):null,e=folder?null:sjFind(id);
+  var n=sjAsk('Nama baru:',folder?old.split('/').pop():e.title);if(!n)return;
+  if(!folder)e.title=n;else{var up=old.split('/').slice(0,-1).join('/'),nw=(up?up+'/':'')+n;
+    studyJournal.forEach(function(x){if(x.type==='folder'&&sjFull(x)===old){x.title=n;return;}var d=sjDir(x);if(d===old||d.indexOf(old+'/')===0)x.folder=nw+d.slice(old.length);});}
 }
-function sjAddSetWords(setName){
-  var e=sjActive(), words=customStudySets[setName]||[]; if(!e)return;
-  if(!Array.isArray(e.words))e.words=[];
-  var have={}; e.words.forEach(function(w){have[(w.jp||'')+'|'+(w.k||'')]=true;});
-  words.forEach(function(w){var key=(w.jp||'')+'|'+(w.k||'');if(!have[key]){e.words.push(Object.assign({},w));have[key]=true;}});
-  _saveStudyJournal(); renderStudyJournal();
+function sjSelected(){return Object.keys(sjSel);}
+function sjDelete(){
+  var s=sjSelected();if(!s.length||!confirm('Hapus '+s.length+' item beserta isinya?'))return;
+  studyJournal=studyJournal.filter(function(e){if(sjSel[e.id])return false;var p=e.type==='folder'?sjFull(e):sjDir(e);return !s.some(function(k){return k.indexOf('d:')===0&&(p===k.slice(2)||p.indexOf(k.slice(2)+'/')===0);});});
+  sjSel={};_saveStudyJournal();
 }
-function sjRemoveWord(i){var e=sjActive();if(!e)return;e.words.splice(i,1);_saveStudyJournal();renderStudyJournal();}
-function sjSetActive(id){sjActiveId=id;renderStudyJournal();}
-function sjSetFolderFilter(folder){sjFolderFilter=folder;renderStudyJournal();}
-function sjRenderEditor(){
-  var list=document.getElementById('sj-entry-list'), editor=document.getElementById('sj-editor'); if(!list||!editor)return;
-  var folders=[];studyJournal.forEach(function(e){if(e.folder&&folders.indexOf(e.folder)<0)folders.push(e.folder);});
-  var visible=studyJournal.filter(function(e){return !sjFolderFilter||e.folder===sjFolderFilter;});
-  var tabs='<button onclick="sjSetFolderFilter(\'\')" style="flex:none;padding:7px 11px;border-radius:18px;border:1px solid '+(!sjFolderFilter?'var(--jade)':'var(--border)')+';background:'+(!sjFolderFilter?'var(--jade)':'white')+';color:'+(!sjFolderFilter?'white':'var(--ink)')+';font-family:inherit;font-size:11px;font-weight:700">Semua</button>';
-  tabs+=folders.map(function(f){var on=sjFolderFilter===f;return '<button onclick="sjSetFolderFilter(\''+sjEsc(f).replace(/'/g,"\\'")+'\')" style="flex:none;padding:7px 11px;border-radius:18px;border:1px solid '+(on?'var(--jade)':'var(--border)')+';background:'+(on?'var(--jade)':'white')+';color:'+(on?'white':'var(--ink)')+';font-family:inherit;font-size:11px;font-weight:700">📂 '+sjEsc(f)+'</button>';}).join('');
-  list.innerHTML=tabs+visible.map(function(e){var on=e.id===sjActiveId;return '<button onclick="sjSetActive(\''+e.id+'\')" style="flex:none;text-align:left;min-width:135px;padding:9px 11px;border-radius:11px;border:1.5px solid '+(on?'var(--jade)':'var(--border)')+';background:'+(on?'#edf7f3':'white')+';font-family:inherit;cursor:pointer"><span style="display:block;font-size:10px;color:var(--mist)">'+sjEsc(e.date)+' · '+sjEsc(e.folder||'Umum')+'</span><b style="font-size:12px;color:var(--ink)">'+sjEsc(e.title||'Catatan')+'</b><span style="font-size:10px;color:var(--mist)"> · '+((e.words||[]).length)+' kata</span></button>';}).join('');
-  if(!studyJournal.some(function(e){return e.id===sjActiveId;})&&visible.length)sjActiveId=visible[0].id;
-  var e=sjActive();
-  if(!e){editor.innerHTML='<div style="padding:28px 18px;text-align:center;background:white;border:1px dashed var(--border);border-radius:14px;color:var(--mist)"><div style="font-size:30px">📝</div><b>Mulai jurnal belajarmu</b><p style="font-size:12px">Buat catatan harian, tambah kata sendiri atau impor dari Set Custom.</p><button onclick="sjNewEntry()" style="padding:10px 14px;border:0;border-radius:9px;background:var(--jade);color:white;font-family:inherit;font-weight:800">＋ Buat catatan</button></div>';return;}
-  var words=Array.isArray(e.words)?e.words:[];
-  var setNames=Object.keys(customStudySets||{}).filter(function(n){return (customStudySets[n]||[]).length;});
-  var html='<div style="background:white;border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px">'
-    +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input value="'+sjEsc(e.title)+'" aria-label="Judul catatan" onchange="sjUpdateField(\'title\',this.value)" style="flex:1;min-width:0;padding:9px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:15px;font-weight:800"><button onclick="sjDeleteEntry(\''+e.id+'\')" title="Hapus catatan" style="border:0;background:none;color:var(--red);font-size:18px;cursor:pointer">🗑</button></div>'
-    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px"><label style="font-size:10px;color:var(--mist)">Tanggal<input type="date" value="'+sjEsc(e.date)+'" onchange="sjUpdateField(\'date\',this.value)" style="display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:inherit"></label><label style="font-size:10px;color:var(--mist)">Folder<input value="'+sjEsc(e.folder||'Umum')+'" onchange="sjUpdateField(\'folder\',this.value)" placeholder="contoh: Bab 1" style="display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:inherit"></label></div>'
-    +'<textarea onchange="sjUpdateField(\'note\',this.value)" placeholder="Catatan hari ini…" style="width:100%;box-sizing:border-box;min-height:55px;padding:9px;border:1px solid var(--border);border-radius:9px;font-family:inherit;resize:vertical">'+sjEsc(e.note||'')+'</textarea></div>'
-    +'<div style="display:flex;align-items:center;justify-content:space-between;margin:10px 2px"><b style="font-size:13px">Kosakata · '+words.length+'</b>'+(words.length?'<button onclick="sjStartFlash()" style="padding:8px 11px;border:0;border-radius:9px;background:#2f7b68;color:white;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">🃏 Mulai flashcard</button>':'')+'</div>';
-  if(words.length) html+='<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">'+words.map(function(w,i){return '<div style="display:flex;align-items:center;gap:9px;background:white;border:1px solid var(--border);border-radius:10px;padding:9px 10px"><div style="flex:1;min-width:0"><b style="font-size:17px">'+sjEsc(w.jp||'')+'</b> <span style="font-size:11px;color:var(--mist)">'+sjEsc(w.k||w.reading||'')+'</span><div style="font-size:12px">'+sjEsc(w.a||w.meaning||'')+'</div></div><button onclick="sjRemoveWord('+i+')" style="border:0;background:none;color:var(--mist);cursor:pointer">×</button></div>';}).join('')+'</div>';
-  html+='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px"><b style="font-size:12px">＋ Tambah kata sendiri</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0"><input id="sj-jp" placeholder="日本語 / kata" style="min-width:0;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit"><input id="sj-reading" placeholder="Bacaan (opsional)" style="min-width:0;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit"><input id="sj-meaning" placeholder="Arti bahasa Indonesia" style="grid-column:1/-1;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit"></div><button onclick="sjAddManual()" style="padding:8px 12px;border:0;border-radius:8px;background:var(--ink);color:white;font-family:inherit;font-weight:700;cursor:pointer">Tambah kata</button></div>';
-  if(setNames.length) html+='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:12px"><b style="font-size:12px">📚 Tambah dari Set Custom</b><div style="display:flex;gap:7px;margin-top:8px"><select id="sj-set" style="flex:1;min-width:0;padding:9px;border:1px solid var(--border);border-radius:8px;font-family:inherit">'+setNames.map(function(n){return '<option value="'+sjEsc(n)+'">'+sjEsc(n)+' ('+(customStudySets[n]||[]).length+')</option>';}).join('')+'</select><button onclick="sjAddSetWords(document.getElementById(\'sj-set\').value)" style="padding:8px 10px;border:0;border-radius:8px;background:var(--jade);color:white;font-family:inherit;font-weight:700;cursor:pointer">Tambah set</button></div><div style="font-size:10px;color:var(--mist);margin-top:6px">Pilih kata dari Set Custom yang sudah kamu susun di menu Belajar.</div></div>';
-  editor.innerHTML=html;
+function sjMove(){
+  var s=sjSelected().filter(function(k){return k.indexOf('d:')!==0;});if(!s.length){alert('Pilih file dulu (folder belum bisa dipindah).');return;}
+  var to=prompt('Pindahkan ke folder (kosong = paling luar):\n'+sjFolders().join('\n'),sjPath);if(to===null)return;
+  s.forEach(function(id){sjFind(id).folder=to.trim().replace(/^\/|\/$/g,'');});sjSel={};_saveStudyJournal();
 }
-var sjPath='', sjOpen=null, sjQuery='', sjSort='name';
-function sjFolderOf(e){return e.folder||'Umum';}
-function sjAllFolders(){
-  var x=[]; try{x=JSON.parse(localStorage.getItem('n3_sjFolders')||'[]');}catch(err){}
-  var out={}; x.concat(studyJournal.map(sjFolderOf)).forEach(function(f){var p='';f.split('/').forEach(function(n){p=p?p+'/'+n:n;out[p]=1;});});
-  return Object.keys(out).sort();
-}
-function sjNewFolder(){
-  var n=(prompt('Nama folder baru:','Folder baru')||'').replace(/\//g,'-').trim(); if(!n)return;
-  try{var x=JSON.parse(localStorage.getItem('n3_sjFolders')||'[]'); x.push(sjPath?sjPath+'/'+n:n); localStorage.setItem('n3_sjFolders',JSON.stringify(x));}catch(err){}
-  renderStudyJournal();
-}
-function sjNewEntry(){
-  var today=new Date().toLocaleDateString('sv-SE');
-  var title=(prompt('Nama catatan:',today)||'').trim(); if(!title)return;
-  var e={id:'sj_'+Date.now(),date:today,title:title,folder:sjPath||'Umum',note:'',words:[]};
-  studyJournal.unshift(e); sjPath=e.folder; sjOpen=sjActiveId=e.id; _saveStudyJournal(); renderStudyJournal();
-}
-function sjGo(p){sjPath=p;sjOpen=null;sjQuery='';if(document.getElementById('sj-flashcard'))sjExitFlash();renderStudyJournal();}
 function renderStudyJournal(){
-  var box=document.getElementById('sjx'), ed=document.getElementById('sj-editor'); if(!box||!ed)return;
-  var open=studyJournal.find(function(e){return e.id===sjOpen;});
-  if(open){sjPath=sjFolderOf(open);sjActiveId=open.id;}else sjOpen=null;
-  var folders=sjAllFolders(), q=sjQuery.toLowerCase();
-  function btn(act,val,label,extra){return '<button data-act="'+act+'" data-val="'+sjEsc(val)+'" '+(extra||'')+'>'+label+'</button>';}
-  var parts=sjPath?sjPath.split('/'):[];
-  var crumbs=btn('go','','💻 Jurnal')+parts.map(function(n,i){return '› '+btn('go',parts.slice(0,i+1).join('/'),sjEsc(n));}).join('')+(open?' › '+sjEsc(open.title):'');
-  var up=open?sjPath:parts.slice(0,-1).join('/');
-  var h='<div class="sjx-bar">'+btn('go',up,'↑',(sjPath||open)?'aria-label="Naik"':'disabled')+'<div class="sjx-addr">'+crumbs+'</div><input id="sjx-q" placeholder="Cari" value="'+sjEsc(sjQuery)+'"></div>'
-    +'<div class="sjx-bar">'+btn('folder','','📁 Folder baru')+btn('file','','📄 Catatan baru')+btn('sort','',sjSort==='name'?'↕ Nama':'↕ Tanggal')+'</div>';
-  if(!open){
-    var tree=folders.map(function(f){var d=f.split('/');return btn('go',f,(f===sjPath?'📂 ':'📁 ')+sjEsc(d[d.length-1]),'style="padding-left:'+(8+(d.length-1)*14)+'px'+(f===sjPath?';background:#cce8ff':'')+'"');}).join('');
-    var subs=folders.filter(function(f){var i=f.lastIndexOf('/');return q?f.slice(i+1).toLowerCase().indexOf(q)>=0:f.slice(0,i<0?0:i)===sjPath;});
-    var files=studyJournal.filter(function(e){return q?(e.title+' '+e.note+' '+(e.words||[]).map(function(w){return w.jp+' '+w.k+' '+w.a;}).join(' ')).toLowerCase().indexOf(q)>=0:sjFolderOf(e)===sjPath;});
-    files.sort(function(a,b){return sjSort==='name'?a.title.localeCompare(b.title,'id',{numeric:true}):String(b.date).localeCompare(String(a.date));});
-    var rows=subs.map(function(f){return '<div class="sjx-row">'+btn('go',f,'📁 '+sjEsc(f.split('/').pop()))+'<span></span><span>Folder</span></div>';}).join('')
-      +files.map(function(e){return '<div class="sjx-row">'+btn('open',e.id,'📄 '+sjEsc(e.title))+'<span>'+sjEsc(e.date)+'</span><span>'+(e.words||[]).length+' kata</span></div>';}).join('');
-    h+='<div class="sjx-main"><div class="sjx-tree">'+tree+'</div><div class="sjx-list"><div class="sjx-row"><span>Nama</span><span>Tanggal</span><span>Isi</span></div>'+(rows||'<div style="padding:30px;text-align:center;color:#777">Folder ini kosong.</div>')+'</div></div><div class="sjx-status">'+(subs.length+files.length)+' item</div>';
+  var box=document.getElementById('sjx');if(!box)return;
+  if(sjPlay)return sjDrawPlay(box);
+  if(sjPick)return sjDrawPick(box);
+  var e=sjOpen&&sjFind(sjOpen),parts=sjPath?sjPath.split('/'):[];
+  var h='<div class="sjx-bar">'+sjB('up','','↑')+'<div class="sjx-addr">'+sjB('go','','💻 Jurnal')+parts.map(function(n,i){return '›'+sjB('go',parts.slice(0,i+1).join('/'),sjEsc(n));}).join('')+(e?'› '+sjEsc(e.title):'')+'</div></div>';
+  if(e){
+    if(sjType(e)==='note')h+='<textarea id="sj-note" placeholder="Tulis di sini. Tersimpan otomatis.">'+sjEsc(e.note)+'</textarea><div class="sjx-status">Tersimpan otomatis</div>';
+    else h+='<div class="sjx-bar">'+sjB('pick','','➕ Pilih dari bank')+sjB('manual','','✏️ Kartu manual')+sjB('play','card','🃏 Flashcard')+sjB('play','read','🔊 Reader')+'</div>'+(e.note?'<p style="padding:8px">'+sjEsc(e.note)+'</p>':'')
+      +(e.words||[]).map(function(w,i){return '<div class="sjx-word"><b>'+sjEsc(w.jp)+'</b><span>'+sjEsc(w.k)+'</span><span>'+sjEsc(w.a)+'</span>'+sjB('rm',i,'✕')+'</div>';}).join('')+'<div class="sjx-status">'+(e.words||[]).length+' kartu</div>';
+  }else{
+    var items=sjFolders().filter(function(f){return f.split('/').slice(0,-1).join('/')===sjPath;}).map(function(f){return {k:'d:'+f,t:'folder',n:f.split('/').pop(),i:'Folder'};})
+      .concat(studyJournal.filter(function(x){return x.type!=='folder'&&sjDir(x)===sjPath;}).map(function(x){var t=sjType(x);return {k:x.id,t:t,n:x.title+(t==='note'?'.txt':'.cards'),i:t==='note'?x.date:(x.words||[]).length+' kartu'};}));
+    h+='<div class="sjx-bar">'+sjB('newfolder','','📁 Folder')+sjB('newnote','','📝 Note')+sjB('newdeck','','🗂️ Set flashcard')+sjB('newcard','','🃏 1 kartu')+'</div><div class="sjx-bar">'+sjB('play','read','🔊 Reader')+sjB('play','card','▶ Flashcard')+sjB('ren','','Ganti nama')+sjB('move','','Pindah')+sjB('del','','Hapus')+sjB('view','',sjView==='list'?'▦ Ikon':'☰ Daftar')+'</div>'
+      +'<div class="sjx-'+sjView+'">'+(items.map(function(x){return '<div class="sjx-item'+(sjSel[x.k]?' on':'')+'"><input type="checkbox" data-a="sel" data-v="'+sjEsc(x.k)+'"'+(sjSel[x.k]?' checked':'')+'>'+sjB('open',x.k,'<i>'+SJ_ICON[x.t]+'</i><em>'+sjEsc(x.n)+'</em>','nm')+'<small>'+x.i+'</small></div>';}).join('')||'<p style="padding:30px;text-align:center">Folder ini kosong.</p>')+'</div><div class="sjx-status">'+items.length+' item, '+sjSelected().length+' dipilih</div>';
   }
   box.innerHTML=h;
-  box.onclick=function(ev){var b=ev.target.closest('button[data-act]');if(!b)return;var a=b.dataset.act,v=b.dataset.val;
-    if(a==='go')sjGo(v);else if(a==='open'){sjOpen=v;sjQuery='';renderStudyJournal();}
-    else if(a==='folder')sjNewFolder();else if(a==='file')sjNewEntry();
-    else{sjSort=sjSort==='name'?'date':'name';renderStudyJournal();}};
-  document.getElementById('sjx-q').onchange=function(){sjQuery=this.value.trim();sjOpen=null;renderStudyJournal();};
-  if(sjOpen){sjRenderEditor();}else{ed.innerHTML='';ed.style.display='block';document.getElementById('sj-flashcard').style.display='none';}
+  var note=document.getElementById('sj-note');if(note)note.oninput=function(){e.note=this.value;_saveStudyJournal();};
+  box.onclick=sjClick;
 }
-function sjStartFlash(){var e=sjActive();if(!e||!e.words||!e.words.length)return;sjFlash={words:e.words.slice(),index:0,revealed:false};renderSjFlash();}
-function sjReveal(){sjFlash.revealed=true;renderSjFlash();}
-function sjNext(){sjFlash.index++;sjFlash.revealed=false;if(sjFlash.index>=sjFlash.words.length){document.getElementById('sj-flashcard').style.display='none';document.getElementById('sj-editor').style.display='block';return;}renderSjFlash();}
-function sjExitFlash(){document.getElementById('sj-flashcard').style.display='none';document.getElementById('sj-editor').style.display='block';}
-function renderSjFlash(){var box=document.getElementById('sj-flashcard'),ed=document.getElementById('sj-editor'),w=sjFlash.words[sjFlash.index];if(!box||!w)return;ed.style.display='none';box.style.display='block';box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px"><button onclick="sjExitFlash()" style="border:0;background:none;color:var(--mist);font-family:inherit;cursor:pointer">← Jurnal</button><b style="font-size:11px;color:var(--mist)">'+(sjFlash.index+1)+' / '+sjFlash.words.length+'</b></div><button onclick="sjReveal()" style="width:100%;min-height:240px;padding:22px;background:white;border:1.5px solid var(--border);border-radius:18px;box-shadow:0 5px 20px rgba(0,0,0,.06);font-family:inherit;cursor:pointer"><span style="display:block;font-size:38px;font-weight:800;color:var(--ink)">'+sjEsc(w.jp||'')+'</span><span style="display:block;font-size:14px;color:var(--mist);margin-top:8px">'+sjEsc(w.k||w.reading||'')+'</span>'+(sjFlash.revealed?'<span style="display:block;border-top:1px solid var(--border);margin:18px auto 0;padding-top:14px;font-size:20px;font-weight:700;color:var(--jade)">'+sjEsc(w.a||w.meaning||'')+'</span>':'<span style="display:block;margin-top:22px;font-size:12px;color:var(--mist)">Ketuk untuk melihat arti</span>')+'</button>'+(sjFlash.revealed?'<button onclick="sjNext()" style="width:100%;margin-top:12px;padding:13px;border:0;border-radius:11px;background:var(--jade);color:white;font-family:inherit;font-weight:800;cursor:pointer">Berikutnya →</button>':'');}
+function sjClick(ev){
+  var t=ev.target.closest('[data-a]');if(!t)return;var a=t.dataset.a,v=t.dataset.v,e=sjOpen&&sjFind(sjOpen),n;
+  if(a==='go'){sjPath=v;sjOpen=null;sjSel={};}
+  else if(a==='up'){if(sjOpen)sjOpen=null;else sjPath=sjPath.split('/').slice(0,-1).join('/');sjSel={};}
+  else if(a==='open'){if(v.indexOf('d:')===0){sjPath=v.slice(2);sjSel={};}else sjOpen=v;}
+  else if(a==='sel'){if(t.checked)sjSel[v]=1;else delete sjSel[v];}
+  else if(a==='newfolder'){n=sjAsk('Nama folder:',new Date().toLocaleDateString('sv-SE'));if(n)sjAdd('folder',n);}
+  else if(a==='newnote'){n=sjAsk('Nama note:','Catatan');if(n)sjOpen=sjAdd('note',n).id;}
+  else if(a==='newdeck'){n=sjAsk('Nama set:','Set flashcard');if(n)sjOpen=sjAdd('deck',n).id;}
+  else if(a==='newcard'||a==='manual'){
+    var jp=(prompt('Kata Jepang:')||'').trim();if(!jp)return;var w={id:'manual_'+Date.now(),jp:jp,k:(prompt('Cara baca:')||'').trim(),a:(prompt('Arti:')||'').trim(),_manual:true};
+    if(a==='newcard')sjAdd('deck',jp,{words:[w]});else{e.words.push(w);_saveStudyJournal();}}
+  else if(a==='rm'){e.words.splice(+v,1);_saveStudyJournal();}
+  else if(a==='ren'){if(sjSelected().length!==1){alert('Pilih tepat 1 item.');return;}sjRename(sjSelected()[0]);sjSel={};_saveStudyJournal();}
+  else if(a==='del')sjDelete();else if(a==='move')sjMove();
+  else if(a==='view')sjView=sjView==='list'?'grid':'list';
+  else if(a==='pick')return sjStartPick();
+  else if(a==='play'){var list=e?(e.words||[]):sjWordsIn(sjPath,sjSelected().length?sjSel:null);if(!list.length){alert('Belum ada kata.');return;}sjPlay={list:list.slice(),i:0,mode:v,on:false,show:v==='read',arti:true,loop:false,run:0};}
+  renderStudyJournal();
+}
+async function sjStartPick(){
+  var box=document.getElementById('sjx');box.innerHTML='<p style="padding:20px">Memuat kosakata…</p>';
+  if(!sjPool){
+    var pool=[];['kanji','vocab','grammar'].forEach(function(c){(ALL_WORDS[c]||[]).forEach(function(w){pool.push(Object.assign({},w,{lv:'N3',cat:c}));});});
+    var fail=false;
+    await Promise.all(['N5','N4','N2','N1','SSW'].map(async function(l){try{var r=await fetch('bank/Kotoba/'+l.toLowerCase()+'.json');(await r.json()).forEach(function(w){pool.push(Object.assign({},w,{lv:l}));});}catch(err){fail=true;}}));
+    pool.forEach(function(w){w.pos=posOf(w);w.key=w.lv+':'+w.id;});
+    if(fail){alert('Sebagian level gagal dimuat.');sjPick={pool:pool,chosen:{},max:100};}else sjPool=pool;
+  }
+  sjPick={pool:sjPool||sjPick.pool,chosen:{},max:100};sjF={lv:'',cat:'',pos:'',st:'',script:'',row:'',q:'',kanji:'',len:'',dup:''};renderStudyJournal();
+}
+function sjKnown(w){if(w.lv==='N3')return !!['kanji','vocab','grammar'].some(function(c){return (mastered[c]||{})[w.id];});return !!(mastered[w.lv]||{})[w.id];}
+var SJ_ROWS={'あ':'あいうえお','か':'かきくけこがぎぐげご','さ':'さしすせそざじずぜぞ','た':'たちつてとだぢづでど','な':'なにぬねの','は':'はひふへほばびぶべぼぱぴぷぺぽ','ま':'まみむめも','や':'やゆよ','ら':'らりるれろ','わ':'わをん'};
+function sjFiltered(){
+  var f=sjF,q=f.q.toLowerCase(),used={};if(f.dup)sjWordsIn('').forEach(function(w){used[w.jp+'|'+w.k]=1;});
+  return sjPick.pool.filter(function(w){
+    var jp=w.jp||'',rd=w.rom||'',n=Array.from(jp).length,kj=/[一-龯々]/.test(jp);
+    var sc=kj?'kanji':/^[ァ-ヶー～]+$/.test(jp)?'kata':'hira';
+    var h=(rd.charAt(0)||'').replace(/[ァ-ヶ]/,function(c){return String.fromCharCode(c.charCodeAt(0)-96);});
+    return (!f.lv||w.lv===f.lv)&&(!f.cat||w.cat===f.cat)&&(!f.pos||w.pos===f.pos)&&(!f.st||sjKnown(w)===(f.st==='y'))&&(!f.script||sc===f.script)
+      &&(!f.row||(h&&SJ_ROWS[f.row].indexOf(h)>=0))&&(!f.len||(f.len==='4'?n>=4:n===+f.len))&&(!f.dup||!used[jp+'|'+rd])
+      &&(!f.kanji||Array.from(f.kanji.trim()).some(function(c){return jp.indexOf(c)>=0;}))&&(!q||(jp+' '+rd+' '+(w.id_||'')).toLowerCase().indexOf(q)>=0);
+  });
+}
+function sjDrawPick(box){
+  function opts(k,label,list){return '<select data-f="'+k+'"><option value="">'+label+'</option>'+list.map(function(o){o=[].concat(o);return '<option value="'+sjEsc(o[0])+'"'+(sjF[k]===o[0]?' selected':'')+'>'+sjEsc(o[1]||o[0])+'</option>';}).join('')+'</select>';}
+  function uniq(k){return Array.from(new Set(sjPick.pool.map(function(w){return w[k];}).filter(Boolean))).sort();}
+  box.innerHTML='<div class="sjx-bar">'+sjB('x','','← Batal')+sjB('ok','','✔ Tambahkan')+'<b id="sj-count"></b></div><div class="sjx-bar">'
+    +'<input data-f="q" placeholder="Cari kata/baca/arti" value="'+sjEsc(sjF.q)+'"><input data-f="kanji" placeholder="Mengandung kanji" value="'+sjEsc(sjF.kanji)+'">'
+    +opts('lv','Semua level',['N5','N4','N3','N2','N1','SSW'])+opts('cat','Semua kategori',uniq('cat'))+opts('pos','Semua jenis kata',uniq('pos'))+opts('st','Semua status',[['y','Sudah hafal'],['n','Belum hafal']])
+    +opts('script','Semua tulisan',[['kanji','Berkanji'],['hira','Hiragana'],['kata','Katakana']])+opts('row','Semua baris kana',Object.keys(SJ_ROWS))+opts('len','Semua panjang',[['1','1 huruf'],['2','2 huruf'],['3','3 huruf'],['4','4+ huruf']])+opts('dup','Termasuk yang sudah dicatat',[['1','Belum ada di jurnal']])
+    +sjB('all','','Pilih semua hasil')+sjB('rand','','🎲 Acak 20')+sjB('none','','Kosongkan')+'</div><div id="sj-res"></div>';
+  function list(){var r=sjFiltered();document.getElementById('sj-count').textContent=Object.keys(sjPick.chosen).length+' dipilih / '+r.length+' hasil';
+    document.getElementById('sj-res').innerHTML=r.slice(0,sjPick.max).map(function(w){return '<label class="sjx-word"><input type="checkbox" data-k="'+sjEsc(w.key)+'"'+(sjPick.chosen[w.key]?' checked':'')+'><b>'+sjEsc(w.jp)+'</b><span>'+sjEsc(w.rom)+'</span><span>'+sjEsc(w.id_)+' ('+w.lv+')</span></label>';}).join('')+(r.length>sjPick.max?sjB('more','','Tampilkan lagi'):'');}
+  list();
+  box.oninput=function(ev){var t=ev.target;if(t.dataset.f){sjF[t.dataset.f]=t.value;sjPick.max=100;list();}else if(t.dataset.k){if(t.checked)sjPick.chosen[t.dataset.k]=w4(t.dataset.k);else delete sjPick.chosen[t.dataset.k];document.getElementById('sj-count').textContent=Object.keys(sjPick.chosen).length+' dipilih';}};
+  function w4(k){return sjPick.pool.find(function(w){return w.key===k;});}
+  box.onclick=function(ev){var b=ev.target.closest('button[data-a]');if(!b)return;var a=b.dataset.a;
+    if(a==='all')sjFiltered().forEach(function(w){sjPick.chosen[w.key]=w;});
+    else if(a==='rand')sjFiltered().sort(function(){return Math.random()-.5;}).slice(0,20).forEach(function(w){sjPick.chosen[w.key]=w;});
+    else if(a==='none')sjPick.chosen={};else if(a==='more')sjPick.max+=100;
+    else{if(a==='ok'){var e=sjFind(sjOpen),has={};e.words.forEach(function(w){has[w.jp+'|'+w.k]=1;});Object.values(sjPick.chosen).forEach(function(w){if(!has[w.jp+'|'+w.rom])e.words.push({id:w.id,lv:w.lv,jp:w.jp,k:w.rom,a:w.id_});});_saveStudyJournal();}
+      sjPick=null;box.oninput=null;}
+    renderStudyJournal();};
+}
+function sjSpeak(){
+  speechSynthesis.cancel();var p=sjPlay;if(!p||!p.on)return;var run=++p.run,w=p.list[p.i];
+  function say(text,lang,done){var u=new SpeechSynthesisUtterance(String(text).replace(/[～~]/g,''));u.lang=lang;u.rate=.9;u.onend=function(){if(sjPlay===p&&p.run===run&&p.on)done();};speechSynthesis.speak(u);}
+  function next(){setTimeout(function(){if(sjPlay!==p||p.run!==run||!p.on)return;if(p.i<p.list.length-1)p.i++;else if(p.loop)p.i=0;else p.on=false;renderStudyJournal();sjSpeak();},900);}
+  say(w.k||w.jp,'ja-JP',function(){if(p.arti&&w.a)say(w.a,'id-ID',next);else next();});
+}
+function sjDrawPlay(box){
+  var p=sjPlay,w=p.list[p.i];
+  box.innerHTML='<div class="sjx-bar">'+sjB('close','','← Kembali')+'<b>'+(p.i+1)+' / '+p.list.length+'</b></div><div style="text-align:center;padding:30px 12px"><div style="font-size:34px">'+sjEsc(w.jp)+'</div>'+(p.show?'<p>'+sjEsc(w.k)+'</p><p><b>'+sjEsc(w.a)+'</b></p>':'<p>'+sjB('show','','Lihat arti')+'</p>')+'</div><div class="sjx-bar">'+sjB('prev','','⏮')+sjB('toggle','',p.on?'⏸ Jeda':'▶ Putar suara')+sjB('next','','⏭')+sjB('shuf','','🔀 Acak')+sjB('loop','',p.loop?'🔁 Ulang: ya':'🔁 Ulang: tidak')+sjB('arti','',p.arti?'Baca arti: ya':'Baca arti: tidak')+'</div>';
+  box.onclick=function(ev){var b=ev.target.closest('button[data-a]');if(!b)return;var a=b.dataset.a,n=p.list.length;
+    if(a==='close'){p.on=false;speechSynthesis.cancel();sjPlay=null;return renderStudyJournal();}
+    if(a==='show')p.show=true;else if(a==='toggle')p.on=!p.on;else if(a==='loop')p.loop=!p.loop;else if(a==='arti')p.arti=!p.arti;
+    else{if(a==='shuf'){p.list.sort(function(){return Math.random()-.5;});p.i=0;}else p.i=(p.i+(a==='next'?1:n-1))%n;p.show=p.mode==='read';}
+    renderStudyJournal();if(a!=='show')sjSpeak();};
+}
+var KOTOWAZA=[["猿も木から落ちる", "さるもきからおちる", "Monyet pun jatuh dari pohon", "Sepandai-pandai tupai melompat, sekali jatuh juga", "ベテランでも間違える。猿も木から落ちるだね。"], ["弘法も筆の誤り", "こうぼうもふでのあやまり", "Kobo pun bisa salah menulis", "Ahli pun bisa keliru", "先生が漢字を間違えた。弘法も筆の誤りだ。"], ["七転び八起き", "ななころびやおき", "Jatuh tujuh kali, bangun delapan", "Pantang menyerah", "人生は七転び八起きだ。"], ["塵も積もれば山となる", "ちりもつもればやまとなる", "Debu pun bila menumpuk jadi gunung", "Sedikit demi sedikit, lama-lama menjadi bukit", "毎日5語覚える。塵も積もれば山となる。"], ["石の上にも三年", "いしのうえにもさんねん", "Tiga tahun di atas batu", "Kesabaran akan berbuah", "石の上にも三年、仕事に慣れてきた。"], ["継続は力なり", "けいぞくはちからなり", "Melanjutkan adalah kekuatan", "Konsistensi membawa hasil", "継続は力なりと信じて勉強する。"], ["千里の道も一歩から", "せんりのみちもいっぽから", "Jalan seribu ri mulai dari selangkah", "Semua bermula dari langkah kecil", "まずひらがなから。千里の道も一歩からだ。"], ["為せば成る", "なせばなる", "Kalau dilakukan, jadi", "Di mana ada kemauan, di situ ada jalan", "為せば成る、やってみよう。"], ["好きこそ物の上手なれ", "すきこそもののじょうずなれ", "Kesukaan membuat mahir", "Yang disukai cepat dikuasai", "彼は絵が好きで上達した。好きこそ物の上手なれだ。"], ["習うより慣れよ", "ならうよりなれよ", "Biasakan diri daripada hanya diajari", "Alah bisa karena biasa", "会話は習うより慣れよだ。"], ["失敗は成功のもと", "しっぱいはせいこうのもと", "Gagal adalah asal sukses", "Kegagalan adalah awal keberhasilan", "落ち込まないで。失敗は成功のもとだよ。"], ["急がば回れ", "いそがばまわれ", "Kalau buru-buru, memutarlah", "Biar lambat asal selamat", "急がば回れ、基礎から復習しよう。"], ["急いては事を仕損じる", "せいてはことをしそんじる", "Tergesa merusak urusan", "Terburu-buru membawa gagal", "落ち着いて。急いては事を仕損じる。"], ["石橋を叩いて渡る", "いしばしをたたいてわたる", "Mengetuk jembatan batu sebelum lewat", "Sangat berhati-hati", "父は石橋を叩いて渡る人だ。"], ["転ばぬ先の杖", "ころばぬさきのつえ", "Tongkat sebelum jatuh", "Sedia payung sebelum hujan", "転ばぬ先の杖で保険に入った。"], ["備えあれば憂いなし", "そなえあればうれいなし", "Ada persiapan, tak ada cemas", "Sedia payung sebelum hujan", "水を買っておこう。備えあれば憂いなし。"], ["後悔先に立たず", "こうかいさきにたたず", "Sesal tidak berdiri di depan", "Sesal dahulu pendapatan, sesal kemudian tak berguna", "もっと勉強すればよかった。後悔先に立たず。"], ["覆水盆に返らず", "ふくすいぼんにかえらず", "Air tumpah tak kembali ke nampan", "Nasi sudah menjadi bubur", "言った言葉は戻らない。覆水盆に返らずだ。"], ["時は金なり", "ときはかねなり", "Waktu adalah uang", "Waktu sangat berharga", "時は金なり、早く始めよう。"], ["早起きは三文の徳", "はやおきはさんもんのとく", "Bangun pagi untung tiga mon", "Bangun pagi membawa rezeki", "早起きは三文の徳で、散歩が楽しい。"], ["善は急げ", "ぜんはいそげ", "Kebaikan, segerakan", "Jangan menunda kebaikan", "善は急げ、今日申し込もう。"], ["案ずるより産むが易し", "あんずるよりうむがやすし", "Melahirkan lebih mudah daripada cemas", "Tak sesulit yang dibayangkan", "面接は簡単だった。案ずるより産むが易し。"], ["雨降って地固まる", "あめふってじかたまる", "Setelah hujan tanah mengeras", "Setelah konflik, hubungan makin kuat", "けんかの後、仲良くなった。雨降って地固まるだ。"], ["三人寄れば文殊の知恵", "さんにんよればもんじゅのちえ", "Tiga orang setara kebijaksanaan Monju", "Dua kepala lebih baik dari satu", "みんなで考えよう。三人寄れば文殊の知恵。"], ["郷に入っては郷に従え", "ごうにいってはごうにしたがえ", "Masuk kampung, ikuti kampung", "Di mana bumi dipijak, di situ langit dijunjung", "日本では靴を脱ぐ。郷に入っては郷に従えだ。"], ["十人十色", "じゅうにんといろ", "Sepuluh orang sepuluh warna", "Lain orang lain pendapat", "好みは十人十色だ。"], ["出る杭は打たれる", "でるくいはうたれる", "Pasak menonjol dipukul", "Yang menonjol sering diserang", "出る杭は打たれるが、意見は言いたい。"], ["類は友を呼ぶ", "るいはともをよぶ", "Yang sejenis memanggil teman", "Orang serupa saling berkumpul", "類は友を呼ぶで、友達も漫画好きだ。"], ["人のふり見て我がふり直せ", "ひとのふりみてわがふりなおせ", "Lihat tingkah orang, perbaiki diri", "Bercermin dari orang lain", "遅刻する人を見た。人のふり見て我がふり直せ。"], ["情けは人の為ならず", "なさけはひとのためならず", "Kebaikan bukan demi orang lain saja", "Kebaikan akan kembali padamu", "情けは人の為ならず、手伝おう。"], ["口は災いの元", "くちはわざわいのもと", "Mulut sumber petaka", "Mulutmu harimaumu", "余計なことを言った。口は災いの元だ。"], ["聞くは一時の恥、聞かぬは一生の恥", "きくはいっときのはじ、きかぬはいっしょうのはじ", "Bertanya malu sesaat, tak bertanya malu seumur hidup", "Malu bertanya sesat di jalan", "聞くは一時の恥だから質問した。"], ["百聞は一見に如かず", "ひゃくぶんはいっけんにしかず", "Seratus dengar kalah dengan sekali lihat", "Lebih baik melihat sendiri", "百聞は一見に如かず、現場へ行こう。"], ["井の中の蛙大海を知らず", "いのなかのかわずたいかいをしらず", "Katak di sumur tak tahu laut", "Bagai katak dalam tempurung", "外国へ行って、井の中の蛙だったと分かった。"], ["能ある鷹は爪を隠す", "のうあるたかはつめをかくす", "Elang cakap menyembunyikan cakar", "Ilmu padi, makin berisi makin merunduk", "彼は英語が上手だった。能ある鷹は爪を隠すだ。"], ["花より団子", "はなよりだんご", "Dango daripada bunga", "Manfaat lebih penting daripada keindahan", "花見でも食べてばかり。花より団子だ。"], ["猫に小判", "ねこにこばん", "Koin emas untuk kucing", "Sesuatu berharga sia-sia bagi yang tak paham", "私に高いワインは猫に小判だ。"], ["二兎を追う者は一兎をも得ず", "にとをおうものはいっとをもえず", "Mengejar dua kelinci, tak dapat satu pun", "Mengharap burung terbang, punai di tangan dilepaskan", "二兎を追う者は一兎をも得ずだから、一つに集中する。"], ["一石二鳥", "いっせきにちょう", "Satu batu dua burung", "Sekali dayung dua pulau terlampaui", "自転車通勤は運動にもなり一石二鳥だ。"], ["笑う門には福来る", "わらうかどにはふくきたる", "Keberuntungan datang ke rumah yang tertawa", "Keceriaan mendatangkan keberuntungan", "笑う門には福来る、笑顔でいよう。"]];
+var kwDone={}; try{kwDone=JSON.parse(localStorage.getItem('n3_kotowaza')||'{}');}catch(e){}
+var kwQueue=[];
+function kwBack(x){return '<div style="font-size:12px;color:#777">'+x[1]+'</div><div>'+x[2]+'</div><b>'+x[3]+'</b><div style="margin-top:4px">例: '+x[4]+'</div>';}
+function kwRender(){
+  var q=document.getElementById('kw-q').value.toLowerCase();
+  document.getElementById('kw-n').textContent='Hafal '+KOTOWAZA.filter(function(x){return kwDone[x[0]];}).length+'/'+KOTOWAZA.length;
+  document.getElementById('kw-list').innerHTML=KOTOWAZA.map(function(x,i){
+    if(x.join(' ').toLowerCase().indexOf(q)<0)return '';
+    return '<details style="border-bottom:1px solid var(--border);padding:10px 2px"><summary style="font-size:16px;cursor:pointer">'+(kwDone[x[0]]?'✅ ':'')+x[0]+'</summary>'+kwBack(x)+'<button onclick="kwMark('+i+')">'+(kwDone[x[0]]?'Batalkan hafal':'Tandai hafal')+'</button></details>';
+  }).join('');
+}
+function kwMark(i){var k=KOTOWAZA[i][0]; if(kwDone[k])delete kwDone[k];else kwDone[k]=1; try{localStorage.setItem('n3_kotowaza',JSON.stringify(kwDone));}catch(e){} kwRender();}
+function kwStart(){kwQueue=KOTOWAZA.filter(function(x){return !kwDone[x[0]];}).sort(function(){return Math.random()-.5;});kwShow(false);}
+function kwShow(open){
+  var c=document.getElementById('kw-card'),x=kwQueue[0];
+  if(!x){c.innerHTML='<p>Selesai 🎉</p>';return;}
+  c.innerHTML='<div style="border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;margin-bottom:10px"><div style="font-size:22px;margin-bottom:8px">'+x[0]+'</div>'
+    +(open?kwBack(x)+'<button onclick="kwAns(true)">Sudah hafal</button> <button onclick="kwAns(false)">Ulangi</button>':'<button onclick="kwShow(true)">Lihat arti</button>')+'</div>';
+}
+function kwAns(ok){var x=kwQueue.shift(); if(ok)kwMark(KOTOWAZA.indexOf(x));else kwQueue.push(x); kwShow(false);}
 
 </script>
 <script>try{ actInstallHooks(); }catch(e){ console.error('act hooks', e); }
